@@ -143,6 +143,7 @@
     .rel-contradicts { border-left-color: #EF4444; background: #FEF2F2; }
     .rel-consistent { border-left-color: #10B981; background: #ECFDF5; }
     .rel-leads { border-left-color: #3B82F6; background: #EFF6FF; }
+    .rel-consists { border-left-color: #8B5CF6; background: #F3E8FF; }
     .rel-gap { border-left-color: #F59E0B; background: #FFFBEB; }
     .rel-pos { border-left-color: #10B981; background: #ECFDF5; }
     .rel-neg { border-left-color: #EF4444; background: #FEF2F2; }
@@ -239,22 +240,23 @@
       <h3 id="relModalTitle">🔗 Connect Concepts</h3>
       <input type="hidden" id="editRelIdx" value="-1">
       
-      <label>From Concept (A)</label>
+      <label>From Concept / Theory (A)</label>
       <select id="relFrom"></select>
 
       <label>Relation Type</label>
       <select id="relType">
+        <option value="ConsistsOf">🧩 Consists of / Dimension</option>
+        <option value="Leads">➡️ Leads to / Predicts</option>
         <option value="PosAssoc">➕ Positive Association (+)</option>
         <option value="NegAssoc">➖ Negative Association (-)</option>
-        <option value="Leads">➡️ Leads to / Predicts</option>
         <option value="Extends">🌱 Extends / Develops Upon</option>
-        <option value="Shared">🤝 Shared Construct / Both Mentioned</option>
+        <option value="Shared">🤝 Both Mentioned / Shared Construct</option>
         <option value="Contradicts">⚡ Contradicts / Mixed Findings</option>
         <option value="Consistent">✅ Consistent / Supports</option>
         <option value="Gap">❓ Unexplored / Research Gap</option>
       </select>
 
-      <label>To Concept (B)</label>
+      <label>To Concept / Component (B)</label>
       <select id="relTo"></select>
 
       <label>Literature Note</label>
@@ -368,7 +370,8 @@
         : relations.map((r, idx) => {
             let typeClass = "";
             let badgeText = "";
-            if (r.type === "PosAssoc") { typeClass = "rel-pos"; badgeText = "➕ Positive (+)"; }
+            if (r.type === "ConsistsOf") { typeClass = "rel-consists"; badgeText = "🧩 Consists of"; }
+            else if (r.type === "PosAssoc") { typeClass = "rel-pos"; badgeText = "➕ Positive (+)"; }
             else if (r.type === "NegAssoc") { typeClass = "rel-neg"; badgeText = "➖ Negative (-)"; }
             else if (r.type === "Contradicts") { typeClass = "rel-contradicts"; badgeText = "⚡ Contradicts"; }
             else if (r.type === "Consistent") { typeClass = "rel-consistent"; badgeText = "✅ Consistent"; }
@@ -410,7 +413,8 @@
         const fromId = cleanId(r.from);
         const toId = cleanId(r.to);
 
-        if (r.type === "PosAssoc") code += `  ${fromId} -->|"+ Positive (+)"| ${toId}\n`;
+        if (r.type === "ConsistsOf") code += `  ${fromId} -->|"Consists of"| ${toId}\n`;
+        else if (r.type === "PosAssoc") code += `  ${fromId} -->|"+ Positive (+)"| ${toId}\n`;
         else if (r.type === "NegAssoc") code += `  ${fromId} -->|"- Negative (-)"| ${toId}\n`;
         else if (r.type === "Contradicts") code += `  ${fromId} -.-|"Contradicts"| ${toId}\n`;
         else if (r.type === "Consistent") code += `  ${fromId} -->|"Consistent"| ${toId}\n`;
