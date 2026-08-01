@@ -335,17 +335,37 @@
       }
     }
 
-    function exportToPDF() {
+    async function exportToPDF() {
       const element = document.getElementById('pdfExportArea');
+      
+      // Auto-scale SVG width before rendering canvas
+      const svg = element.querySelector('.mermaid-container svg');
+      if (svg) {
+        svg.style.maxWidth = '100%';
+        svg.style.height = 'auto';
+      }
+
       const opt = {
-        margin:       10,
+        margin:       [10, 10, 10, 10],
         filename:     `${currentProjectName}_Conceptual_Map.pdf`,
         image:        { type: 'jpeg', quality: 0.98 },
-        html2canvas:  { scale: 2 },
-        jsPDF:        { unit: 'mm', format: 'a4', orientation: 'portrait' }
+        html2canvas:  { 
+          scale: 2,
+          useCORS: true,
+          scrollX: 0,
+          scrollY: 0,
+          windowWidth: element.scrollWidth
+        },
+        jsPDF:        { unit: 'mm', format: 'a4', orientation: 'landscape' },
+        pagebreak:    { mode: ['avoid-all', 'css', 'legacy'] }
       };
 
-      html2pdf().set(opt).from(element).save();
+      try {
+        await html2pdf().set(opt).from(element).save();
+      } catch (err) {
+        console.error("PDF Export Error:", err);
+        alert("Export failed, please check console for details.");
+      }
     }
 
     function renderAll() {
