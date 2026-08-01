@@ -247,6 +247,8 @@
         <option value="PosAssoc">➕ Positive Association (+)</option>
         <option value="NegAssoc">➖ Negative Association (-)</option>
         <option value="Leads">➡️ Leads to / Predicts</option>
+        <option value="Extends">🌱 Extends / Develops Upon</option>
+        <option value="Shared">🤝 Shared Construct / Both Mentioned</option>
         <option value="Contradicts">⚡ Contradicts / Mixed Findings</option>
         <option value="Consistent">✅ Consistent / Supports</option>
         <option value="Gap">❓ Unexplored / Research Gap</option>
@@ -266,7 +268,6 @@
   <script>
     mermaid.initialize({ startOnLoad: false, theme: 'neutral' });
 
-    // Clean initial state (no demo content)
     let projects = JSON.parse(localStorage.getItem('multi_map_projects')) || {
       "Project 1": {
         nodes: [],
@@ -372,6 +373,8 @@
             else if (r.type === "Contradicts") { typeClass = "rel-contradicts"; badgeText = "⚡ Contradicts"; }
             else if (r.type === "Consistent") { typeClass = "rel-consistent"; badgeText = "✅ Consistent"; }
             else if (r.type === "Leads") { typeClass = "rel-leads"; badgeText = "➡️ Leads to"; }
+            else if (r.type === "Extends") { typeClass = "rel-leads"; badgeText = "🌱 Extends"; }
+            else if (r.type === "Shared") { typeClass = "rel-consistent"; badgeText = "🤝 Both Mentioned"; }
             else { typeClass = "rel-gap"; badgeText = "❓ Unexplored Gap"; }
 
             return `
@@ -412,6 +415,8 @@
         else if (r.type === "Contradicts") code += `  ${fromId} -.-|"Contradicts"| ${toId}\n`;
         else if (r.type === "Consistent") code += `  ${fromId} -->|"Consistent"| ${toId}\n`;
         else if (r.type === "Leads") code += `  ${fromId} -->|"Leads to"| ${toId}\n`;
+        else if (r.type === "Extends") code += `  ${fromId} ==>|"Extends / Develops"| ${toId}\n`;
+        else if (r.type === "Shared") code += `  ${fromId} -.->|"Both Mentioned"| ${toId}\n`;
         else if (r.type === "Gap") code += `  ${fromId} == "Research Gap" ==> ${toId}\n`;
       });
 
