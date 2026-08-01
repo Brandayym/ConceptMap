@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Theoretical Diagram & Gap Mapper</title>
+
+  <!-- Mermaid.js for Rendering Diagrams -->
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+  <!-- html2pdf.js for Exporting PDF -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+  <style>
+    :root {
+      --bg: #F8F9FA;
+      --card-bg: #FFFFFF;
+      --primary: #4A90E2;
+      --border: #E1E4E8;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg);
+      margin: 0;
+      padding: 16px;
+      padding-bottom: 60px;
+      color: #333;
+    }
+
+    h1 { font-size: 20px; margin-bottom: 8px; }
+
+    .control-panel {
+      background: white;
+      padding: 12px;
+      border-radius: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+      margin-bottom: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .project-bar {
+      width: 100%;
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 4px;
+    }
+
+    .project-bar select {
+      flex: 1;
+      margin: 0;
+      font-weight: 600;
+    }
+
+    .btn {
+      background: #4A90E2;
+      color: white;
+      border: none;
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .btn-secondary { background: #E9ECEF; color: #333; }
+    .btn-danger { background: #FFE5E5; color: #D9381E; }
+    .btn-edit { background: #E2E8F0; color: #1E293B; }
+    .btn-export { background: #10B981; color: white; }
+
+    #pdfExportArea {
+      background: white;
+      padding: 12px;
+      border-radius: 12px;
+    }
+
+    .visual-canvas-card {
+      background: white;
+      border: 2px solid #3B82F6;
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 20px;
+      box-shadow: 0 4px 12px rgba(59, 130, 246, 0.1);
+    }
+
+    .canvas-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: #1E40AF;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .mermaid-container {
+      overflow-x: auto;
+      text-align: center;
+      padding: 10px 0;
+    }
+
+    .diagram-board {
+      background: white;
+      border: 1px dashed #CBD5E1;
+      border-radius: 16px;
+      padding: 16px;
+    }
+
+    .node-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .concept-node {
+      background: #F1F5F9;
+      border: 1px solid #94A3B8;
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-weight: 600;
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .relation-card {
+      background: #FFFFFF;
+      border-left: 5px solid #94A3B8;
+      border-radius: 8px;
+      padding: 10px;
+      margin-bottom: 8px;
+      border-top: 1px solid var(--border);
+      border-right: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .rel-contradicts { border-left-color: #EF4444; background: #FEF2F2; }
+    .rel-consistent { border-left-color: #10B981; background: #ECFDF5; }
+    .rel-leads { border-left-color: #3B82F6; background: #EFF6FF; }
+    .rel-gap { border-left-color: #F59E0B; background: #FFFBEB; }
+    .rel-pos { border-left-color: #10B981; background: #ECFDF5; }
+    .rel-neg { border-left-color: #EF4444; background: #FEF2F2; }
+
+    .action-btn-group {
+      margin-top: 6px;
+      display: flex;
+      gap: 6px;
+    }
+
+    .modal-overlay {
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(0,0,0,0.5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 999;
+    }
+
+    .modal {
+      background: white;
+      border-radius: 16px;
+      width: 100%;
+      max-width: 400px;
+      padding: 20px;
+      box-sizing: border-box;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      padding: 8px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      margin-top: 4px;
+      margin-bottom: 10px;
+      box-sizing: border-box;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>🗺️ Theoretical Diagram & Gap Mapper</h1>
+
+  <div class="control-panel">
+    <!-- PROJECT SWITCHER -->
+    <div class="project-bar">
+      <span>📁 Project:</span>
+      <select id="projectSelect" onchange="switchProject()"></select>
+      <button class="btn btn-secondary" onclick="createProject()">➕ New Project</button>
+      <button class="btn btn-danger" style="padding: 6px 10px;" onclick="deleteProject()">🗑️ Delete</button>
+    </div>
+
+    <!-- MAIN ACTIONS -->
+    <button class="btn" onclick="openNodeModal()">➕ Add Concept</button>
+    <button class="btn btn-secondary" onclick="openRelModal()">🔗 Connect Relation</button>
+    <button class="btn btn-export" onclick="exportToPDF()">📄 Export PDF</button>
+  </div>
+
+  <!-- AREA TO EXPORT TO PDF -->
+  <div id="pdfExportArea">
+    <!-- AUTO-GENERATED VISUAL DIAGRAM -->
+    <div class="visual-canvas-card">
+      <div class="canvas-title">🎨 Generated Theoretical Map</div>
+      <div id="mermaidDiagram" class="mermaid-container"></div>
+    </div>
+
+    <!-- INPUT DATA LIST -->
+    <div class="diagram-board">
+      <div style="font-size: 12px; font-weight: bold; color: #64748B; margin-bottom: 8px;">📌 CONCEPTS & VARIABLES:</div>
+      <div id="nodesContainer" class="node-grid"></div>
+
+      <div style="font-size: 12px; font-weight: bold; color: #64748B; margin-bottom: 8px; margin-top: 16px;">🔀 RELATIONS & NOTES:</div>
+      <div id="relationsContainer"></div>
+    </div>
+  </div>
+
+  <!-- Add/Edit Node Modal -->
+  <div id="nodeModal" class="modal-overlay" style="display:none;">
+    <div class="modal">
+      <h3 id="nodeModalTitle">➕ Add Concept / Variable</h3>
+      <input type="hidden" id="editNodeIdx" value="-1">
+      <label>Concept Name *</label>
+      <input type="text" id="nodeName" placeholder="Enter variable or concept name...">
+      <button class="btn" onclick="saveNode()">Save Concept</button>
+      <button class="btn btn-secondary" onclick="closeModals()">Cancel</button>
+    </div>
+  </div>
+
+  <!-- Add/Edit Relation Modal -->
+  <div id="relModal" class="modal-overlay" style="display:none;">
+    <div class="modal">
+      <h3 id="relModalTitle">🔗 Connect Concepts</h3>
+      <input type="hidden" id="editRelIdx" value="-1">
+      
+      <label>From Concept (A)</label>
+      <select id="relFrom"></select>
+
+      <label>Relation Type</label>
+      <select id="relType">
+        <option value="PosAssoc">➕ Positive Association (+)</option>
+        <option value="NegAssoc">➖ Negative Association (-)</option>
+        <option value="Leads">➡️ Leads to / Predicts</option>
+        <option value="Contradicts">⚡ Contradicts / Mixed Findings</option>
+        <option value="Consistent">✅ Consistent / Supports</option>
+        <option value="Gap">❓ Unexplored / Research Gap</option>
+      </select>
+
+      <label>To Concept (B)</label>
+      <select id="relTo"></select>
+
+      <label>Literature Note</label>
+      <textarea id="relNote" rows="3" placeholder="Notes, citations, or rationale..."></textarea>
+
+      <button class="btn" onclick="saveRelation()">Save Relation</button>
+      <button class="btn btn-secondary" onclick="closeModals()">Cancel</button>
+    </div>
+  </div>
+
+  <script>
+    mermaid.initialize({ startOnLoad: false, theme: 'neutral' });
+
+    // Clean initial state (no demo content)
+    let projects = JSON.parse(localStorage.getItem('multi_map_projects')) || {
+      "Project 1": {
+        nodes: [],
+        relations: []
+      }
+    };
+
+    let currentProjectName = localStorage.getItem('current_project_name') || "Project 1";
+
+    if (!projects[currentProjectName]) {
+      currentProjectName = Object.keys(projects)[0];
+    }
+
+    let nodes = projects[currentProjectName].nodes;
+    let relations = projects[currentProjectName].relations;
+
+    function saveStorage() {
+      projects[currentProjectName] = { nodes, relations };
+      localStorage.setItem('multi_map_projects', JSON.stringify(projects));
+      localStorage.setItem('current_project_name', currentProjectName);
+      renderAll();
+    }
+
+    function updateProjectSelect() {
+      const select = document.getElementById('projectSelect');
+      select.innerHTML = Object.keys(projects).map(p => 
+        `<option value="${p}" ${p === currentProjectName ? 'selected' : ''}>${p}</option>`
+      ).join('');
+    }
+
+    function switchProject() {
+      currentProjectName = document.getElementById('projectSelect').value;
+      nodes = projects[currentProjectName].nodes;
+      relations = projects[currentProjectName].relations;
+      localStorage.setItem('current_project_name', currentProjectName);
+      renderAll();
+    }
+
+    function createProject() {
+      const name = prompt("Enter New Project Name:");
+      if (!name) return;
+      if (projects[name]) return alert("Project with this name already exists!");
+
+      projects[name] = { nodes: [], relations: [] };
+      currentProjectName = name;
+      nodes = [];
+      relations = [];
+      saveStorage();
+      updateProjectSelect();
+    }
+
+    function deleteProject() {
+      const keys = Object.keys(projects);
+      if (keys.length <= 1) return alert("You must keep at least one project!");
+      
+      if (confirm(`Are you sure you want to delete "${currentProjectName}"?`)) {
+        delete projects[currentProjectName];
+        currentProjectName = Object.keys(projects)[0];
+        nodes = projects[currentProjectName].nodes;
+        relations = projects[currentProjectName].relations;
+        saveStorage();
+        updateProjectSelect();
+      }
+    }
+
+    function exportToPDF() {
+      const element = document.getElementById('pdfExportArea');
+      const opt = {
+        margin:       10,
+        filename:     `${currentProjectName}_Conceptual_Map.pdf`,
+        image:        { type: 'jpeg', quality: 0.98 },
+        html2canvas:  { scale: 2 },
+        jsPDF:        { unit: 'mm', format: 'a4', orientation: 'portrait' }
+      };
+
+      html2pdf().set(opt).from(element).save();
+    }
+
+    function renderAll() {
+      updateProjectSelect();
+      renderList();
+      renderMermaidDiagram();
+    }
+
+    function renderList() {
+      document.getElementById('nodesContainer').innerHTML = nodes.length === 0 
+        ? '<div style="color:#8E8E93; font-size:12px;">No concepts added yet.</div>'
+        : nodes.map((n, idx) => `
+            <div class="concept-node">
+              <span>🧠 ${n.name}</span>
+              <button class="btn btn-edit" style="padding:1px 5px; font-size:10px;" onclick="editNode(${idx})">✏️</button>
+              <button class="btn btn-danger" style="padding:1px 5px; font-size:10px;" onclick="deleteNode(${idx})">🗑️</button>
+            </div>
+          `).join('');
+
+      document.getElementById('relationsContainer').innerHTML = relations.length === 0
+        ? '<div style="color:#8E8E93; font-size:12px;">No relations added yet.</div>'
+        : relations.map((r, idx) => {
+            let typeClass = "";
+            let badgeText = "";
+            if (r.type === "PosAssoc") { typeClass = "rel-pos"; badgeText = "➕ Positive (+)"; }
+            else if (r.type === "NegAssoc") { typeClass = "rel-neg"; badgeText = "➖ Negative (-)"; }
+            else if (r.type === "Contradicts") { typeClass = "rel-contradicts"; badgeText = "⚡ Contradicts"; }
+            else if (r.type === "Consistent") { typeClass = "rel-consistent"; badgeText = "✅ Consistent"; }
+            else if (r.type === "Leads") { typeClass = "rel-leads"; badgeText = "➡️ Leads to"; }
+            else { typeClass = "rel-gap"; badgeText = "❓ Unexplored Gap"; }
+
+            return `
+              <div class="relation-card ${typeClass}">
+                <div style="font-weight:bold; font-size:13px;">
+                  ${r.from} <span style="font-size:11px; padding:2px 6px; background:rgba(0,0,0,0.06); border-radius:4px;">${badgeText}</span> ${r.to}
+                </div>
+                ${r.note ? `<div style="font-size:11px; color:#555; margin-top:4px;">📝 ${r.note}</div>` : ''}
+                <div class="action-btn-group">
+                  <button class="btn btn-edit" style="padding:2px 8px; font-size:11px;" onclick="editRel(${idx})">✏️ Edit</button>
+                  <button class="btn btn-danger" style="padding:2px 8px; font-size:11px;" onclick="deleteRel(${idx})">🗑️ Remove</button>
+                </div>
+              </div>
+            `;
+          }).join('');
+    }
+
+    async function renderMermaidDiagram() {
+      const container = document.getElementById('mermaidDiagram');
+      if (nodes.length === 0) {
+        container.innerHTML = '<div style="color:#8E8E93; font-size:12px;">Add concepts & relations above to generate diagram.</div>';
+        return;
+      }
+
+      let code = 'graph LR\n';
+      const cleanId = (str) => 'ID_' + str.replace(/[^a-zA-Z0-9]/g, '_');
+
+      nodes.forEach(n => {
+        code += `  ${cleanId(n.name)}["${n.name}"]\n`;
+      });
+
+      relations.forEach(r => {
+        const fromId = cleanId(r.from);
+        const toId = cleanId(r.to);
+
+        if (r.type === "PosAssoc") code += `  ${fromId} -->|"+ Positive (+)"| ${toId}\n`;
+        else if (r.type === "NegAssoc") code += `  ${fromId} -->|"- Negative (-)"| ${toId}\n`;
+        else if (r.type === "Contradicts") code += `  ${fromId} -.-|"Contradicts"| ${toId}\n`;
+        else if (r.type === "Consistent") code += `  ${fromId} -->|"Consistent"| ${toId}\n`;
+        else if (r.type === "Leads") code += `  ${fromId} -->|"Leads to"| ${toId}\n`;
+        else if (r.type === "Gap") code += `  ${fromId} == "Research Gap" ==> ${toId}\n`;
+      });
+
+      container.innerHTML = '';
+      try {
+        const { svg } = await mermaid.render('mermaidSvg_' + Date.now(), code);
+        container.innerHTML = svg;
+      } catch (e) {
+        console.error("Mermaid error:", e);
+        container.innerHTML = '<div style="color:red; font-size:12px;">Diagram syntax error.</div>';
+      }
+    }
+
+    function openNodeModal() {
+      document.getElementById('editNodeIdx').value = "-1";
+      document.getElementById('nodeModalTitle').innerText = "➕ Add Concept / Variable";
+      document.getElementById('nodeName').value = '';
+      document.getElementById('nodeModal').style.display = 'flex';
+    }
+
+    function editNode(idx) {
+      document.getElementById('editNodeIdx').value = idx;
+      document.getElementById('nodeModalTitle').innerText = "✏️ Edit Concept";
+      document.getElementById('nodeName').value = nodes[idx].name;
+      document.getElementById('nodeModal').style.display = 'flex';
+    }
+
+    function saveNode() {
+      const name = document.getElementById('nodeName').value.trim();
+      const editIdx = parseInt(document.getElementById('editNodeIdx').value);
+      if (!name) return alert("Please enter a concept name.");
+
+      if (editIdx >= 0) {
+        const oldName = nodes[editIdx].name;
+        nodes[editIdx].name = name;
+        relations.forEach(r => {
+          if (r.from === oldName) r.from = name;
+          if (r.to === oldName) r.to = name;
+        });
+      } else {
+        if (!nodes.find(n => n.name === name)) {
+          nodes.push({ id: 'N' + Date.now(), name: name });
+        }
+      }
+      closeModals();
+      saveStorage();
+    }
+
+    function deleteNode(idx) {
+      if (confirm(`Delete "${nodes[idx].name}" and all associated relations?`)) {
+        const name = nodes[idx].name;
+        nodes.splice(idx, 1);
+        relations = relations.filter(r => r.from !== name && r.to !== name);
+        saveStorage();
+      }
+    }
+
+    function populateRelSelects() {
+      const fromSel = document.getElementById('relFrom');
+      const toSel = document.getElementById('relTo');
+      fromSel.innerHTML = nodes.map(n => `<option value="${n.name}">${n.name}</option>`).join('');
+      toSel.innerHTML = nodes.map(n => `<option value="${n.name}">${n.name}</option>`).join('');
+    }
+
+    function openRelModal() {
+      if (nodes.length < 2) return alert("Please add at least 2 Concepts first.");
+      document.getElementById('editRelIdx').value = "-1";
+      document.getElementById('relModalTitle').innerText = "🔗 Connect Concepts";
+      populateRelSelects();
+      document.getElementById('relNote').value = '';
+      document.getElementById('relModal').style.display = 'flex';
+    }
+
+    function editRel(idx) {
+      document.getElementById('editRelIdx').value = idx;
+      document.getElementById('relModalTitle').innerText = "✏️ Edit Relation";
+      populateRelSelects();
+      
+      const r = relations[idx];
+      document.getElementById('relFrom').value = r.from;
+      document.getElementById('relTo').value = r.to;
+      document.getElementById('relType').value = r.type;
+      document.getElementById('relNote').value = r.note || '';
+      
+      document.getElementById('relModal').style.display = 'flex';
+    }
+
+    function saveRelation() {
+      const from = document.getElementById('relFrom').value;
+      const to = document.getElementById('relTo').value;
+      const type = document.getElementById('relType').value;
+      const note = document.getElementById('relNote').value.trim();
+      const editIdx = parseInt(document.getElementById('editRelIdx').value);
+
+      if (from === to) return alert("Source and target concepts cannot be identical.");
+
+      if (editIdx >= 0) {
+        relations[editIdx] = { from, to, type, note };
+      } else {
+        relations.push({ from, to, type, note });
+      }
+      closeModals();
+      saveStorage();
+    }
+
+    function deleteRel(idx) {
+      relations.splice(idx, 1);
+      saveStorage();
+    }
+
+    function closeModals() {
+      document.getElementById('nodeModal').style.display = 'none';
+      document.getElementById('relModal').style.display = 'none';
+    }
+
+    renderAll();
+  </script>
+</body>
+</html>
